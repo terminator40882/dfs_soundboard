@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Soundboard mit Quizfrage-Spannung, Fahrstuhlmusik und Buzzer-Sounds." />
+  <title>Soundboard</title>
+  <style>
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #1e1b4b;
+      --surface: rgba(255, 255, 255, 0.045);
+      --surface-hover: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --shadow: 0 18px 45px -20px rgba(0, 0, 0, 0.7);
+      --radius: 22px;
+    }
+    :root[data-theme="light"] {
+      --bg-1: #eef2ff;
+      --bg-2: #f8fafc;
+      --surface: rgba(255, 255, 255, 0.75);
+      --surface-hover: rgba(255, 255, 255, 0.95);
+      --border: rgba(15, 23, 42, 0.08);
+      --text: #0f172a;
+      --muted: #64748b;
+      --shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.35);
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg-1: #eef2ff;
+        --bg-2: #f8fafc;
+        --surface: rgba(255, 255, 255, 0.75);
+        --surface-hover: rgba(255, 255, 255, 0.95);
+        --border: rgba(15, 23, 42, 0.08);
+        --text: #0f172a;
+        --muted: #64748b;
+        --shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 800px at 15% -10%, var(--bg-2), transparent 60%),
+        radial-gradient(1000px 700px at 110% 10%, rgba(99, 102, 241, 0.18), transparent 55%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      background-attachment: fixed;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: clamp(20px, 5vw, 56px) 20px 40px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap { width: 100%; max-width: 760px; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: clamp(22px, 4vw, 38px);
+    }
+    .title-block h1 {
+      margin: 0;
+      font-size: clamp(28px, 6vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(120deg, var(--text), #a5b4fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .title-block p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+
+    .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      height: 42px; padding: 0 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer;
+      transition: background .18s ease, transform .12s ease, border-color .18s ease;
+    }
+    .icon-btn:hover { background: var(--surface-hover); }
+    .icon-btn:active { transform: scale(0.96); }
+
+    .volume { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 14px; border: 1px solid var(--border); background: var(--surface); border-radius: 12px; }
+    .volume svg { flex: none; opacity: .8; }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 96px; height: 4px; border-radius: 999px;
+      background: linear-gradient(90deg, #818cf8, #a5b4fc);
+      outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; border: 2px solid #818cf8;
+      box-shadow: 0 2px 6px rgba(0,0,0,.35);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 15px; height: 15px; border-radius: 50%;
+      background: #fff; border: 2px solid #818cf8; cursor: pointer;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: clamp(14px, 2.4vw, 20px);
+    }
+
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      min-height: 172px;
+      padding: 22px 22px 20px;
+      text-align: left;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform .16s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease;
+      font: inherit;
+    }
+    .card::before {
+      content: "";
+      position: absolute; inset: 0;
+      background: radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 55%);
+      opacity: .5; pointer-events: none;
+      transition: opacity .25s ease;
+    }
+    .card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: var(--surface-hover); }
+    .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .card:active { transform: translateY(-1px) scale(0.99); }
+
+    .card .icon {
+      font-size: 36px; line-height: 1;
+      filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--accent) 45%, transparent));
+    }
+    .card .label { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin-top: 6px; }
+    .card .sub { font-size: 13.5px; color: var(--muted); }
+
+    .badge {
+      position: absolute; top: 16px; right: 16px;
+      font-size: 10.5px; font-weight: 700; letter-spacing: .09em;
+      padding: 4px 9px; border-radius: 999px;
+      color: color-mix(in srgb, var(--accent) 80%, var(--text));
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    .kbd {
+      position: absolute; bottom: 16px; right: 16px;
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      width: 22px; height: 22px; display: grid; place-items: center;
+      border: 1px solid var(--border); border-radius: 7px;
+      background: color-mix(in srgb, var(--text) 6%, transparent);
+    }
+
+    /* Active loop state */
+    .card.active {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+      box-shadow: var(--shadow), 0 0 0 1px var(--accent), 0 0 40px -8px color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+    .card.active::before { opacity: 1; animation: breathe 2.6s ease-in-out infinite; }
+    @keyframes breathe { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+
+    /* One-shot press flash */
+    .card.flash { animation: pop .35s ease; }
+    @keyframes pop {
+      0% { transform: scale(1); }
+      35% { transform: scale(0.965); box-shadow: var(--shadow), 0 0 34px -6px color-mix(in srgb, var(--accent) 70%, transparent); }
+      100% { transform: scale(1); }
+    }
+
+    /* Equalizer for active loops */
+    .eq { position: absolute; bottom: 18px; left: 22px; display: none; align-items: flex-end; gap: 3px; height: 18px; }
+    .card.active .eq { display: flex; }
+    .eq i { width: 3px; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: bottom; animation: eq 900ms ease-in-out infinite; }
+    .eq i:nth-child(2) { animation-delay: .2s; }
+    .eq i:nth-child(3) { animation-delay: .45s; }
+    .eq i:nth-child(4) { animation-delay: .15s; }
+    @keyframes eq { 0%,100% { transform: scaleY(0.28); } 50% { transform: scaleY(1); } }
+
+    footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; text-align: center; line-height: 1.6; }
+    footer a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+    @media (max-width: 380px) {
+      .kbd, .eq { display: none; }
+      .card.active .eq { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title-block">
+        <h1>🔊 Soundboard</h1>
+        <p>Klicken oder Tasten 1–4 drücken.</p>
+      </div>
+      <div class="controls">
+        <div class="volume" title="Lautstärke">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Lautstärke" />
+        </div>
+        <button class="icon-btn" id="stopAll" title="Alle Sounds stoppen">⏹ Stopp</button>
+        <button class="icon-btn" id="theme" title="Design wechseln" aria-label="Design wechseln">🌙</button>
+      </div>
+    </header>
+
+    <main class="grid" id="board"></main>
+
+    <footer>
+      Sound-Effekte: <a href="https://mixkit.co/free-sound-effects/" target="_blank" rel="noopener">Mixkit</a> &amp;
+      <a href="https://mixkit.co/free-stock-music/" target="_blank" rel="noopener">Mixkit Music</a> (kostenlose Mixkit&nbsp;Lizenz).<br />
+      Die „Quizfrage" ist ein Spannungs-Track im Stil – nicht die urheberrechtlich geschützte Originalmusik.
+    </footer>
+  </div>
+
+  <script>
+    "use strict";
+
+    const SOUNDS = [
+      { id: "quiz",     label: "Quizfrage",      sub: "Wer wird Millionär", icon: "💰", accent: "#f5c518", type: "loop",    file: "sounds/quiz-tension.mp3" },
+      { id: "elevator", label: "Fahrstuhlmusik", sub: "Elevator Jazz",      icon: "🛗", accent: "#22d3ee", type: "loop",    file: "sounds/elevator.mp3" },
+      { id: "wrong",    label: "Wrong Buzzer",   sub: "Falsche Antwort",    icon: "❌", accent: "#ef4444", type: "oneshot", file: "sounds/wrong-buzzer.mp3" },
+      { id: "success",  label: "Success Buzzer", sub: "Richtige Antwort",   icon: "✅", accent: "#22c55e", type: "oneshot", file: "sounds/success.mp3" },
+    ];
+
+    let volume = 0.8;
+
+    /* ---------- Web Audio (used only as a fallback if a file can't load) ---------- */
+    const synth = { ctx: null, master: null };
+    function audio() {
+      if (!synth.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        synth.ctx = new AC();
+        synth.master = synth.ctx.createGain();
+        synth.master.gain.value = volume;
+        synth.master.connect(synth.ctx.destination);
+      }
+      if (synth.ctx.state === "suspended") synth.ctx.resume();
+      return synth;
+    }
+    function tone(freq, start, dur, type, peak) {
+      const { ctx, master } = audio();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.linearRampToValueAtTime(peak, start + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      o.connect(g).connect(master);
+      o.start(start); o.stop(start + dur + 0.02);
+    }
+    const synthOneshot = {
+      wrong() { const t = audio().ctx.currentTime; tone(110, t, 0.6, "sawtooth", 0.32); tone(116.5, t, 0.6, "sawtooth", 0.32); },
+      success() { const t = audio().ctx.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, t + i * 0.09, 0.5, "triangle", 0.28)); },
+    };
+    function synthLoop(id) {
+      const { ctx, master } = audio();
+      if (id === "quiz") {
+        const droneGain = ctx.createGain(); droneGain.gain.value = 0.09; droneGain.connect(master);
+        const a = ctx.createOscillator(), b = ctx.createOscillator();
+        a.type = b.type = "sawtooth"; a.frequency.value = 55; b.frequency.value = 55.4;
+        a.connect(droneGain); b.connect(droneGain); a.start(); b.start();
+        const iv = setInterval(() => tone(110, ctx.currentTime, 0.34, "triangle", 0.22), 500);
+        return { stop() { clearInterval(iv); try { a.stop(); b.stop(); } catch (e) {} } };
+      }
+      const chord = [261.63, 329.63, 392.0, 523.25]; let i = 0;
+      const iv = setInterval(() => tone(chord[i++ % chord.length], ctx.currentTime, 0.4, "triangle", 0.16), 260);
+      return { stop() { clearInterval(iv); } };
+    }
+
+    /* ---------- Sound controllers (real file first, synth fallback) ---------- */
+    SOUNDS.forEach((s) => {
+      s.playing = false;
+      s.useSynth = false;
+      s.synthCtl = null;
+      s.el = new Audio(s.file);
+      s.el.loop = s.type === "loop";
+      s.el.preload = "auto";
+      s.el.volume = volume;
+      s.el.addEventListener("error", () => { s.useSynth = true; });
+      s.el.addEventListener("ended", () => { if (s.type === "oneshot") setPlaying(s, false); });
+    });
+
+    function setPlaying(s, on) {
+      s.playing = on;
+      const card = document.getElementById("card-" + s.id);
+      if (card && s.type === "loop") {
+        card.classList.toggle("active", on);
+        card.setAttribute("aria-pressed", String(on));
+      }
+    }
+
+    function playOneshot(s) {
+      audio();
+      if (s.useSynth) { synthOneshot[s.id](); return; }
+      s.el.currentTime = 0;
+      s.el.play().catch(() => { s.useSynth = true; synthOneshot[s.id](); });
+    }
+
+    function startLoop(s) {
+      audio();
+      if (s.useSynth) { s.synthCtl = synthLoop(s.id); setPlaying(s, true); return; }
+      s.el.play().then(() => setPlaying(s, true))
+        .catch(() => { s.useSynth = true; s.synthCtl = synthLoop(s.id); setPlaying(s, true); });
+    }
+
+    function stopLoop(s) {
+      if (s.synthCtl) { s.synthCtl.stop(); s.synthCtl = null; }
+      else { s.el.pause(); s.el.currentTime = 0; }
+      setPlaying(s, false);
+    }
+
+    function trigger(s) {
+      const card = document.getElementById("card-" + s.id);
+      if (s.type === "oneshot") {
+        playOneshot(s);
+        if (card) { card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash"); }
+      } else {
+        s.playing ? stopLoop(s) : startLoop(s);
+      }
+    }
+
+    function stopAll() {
+      SOUNDS.forEach((s) => { if (s.type === "loop" && s.playing) stopLoop(s); });
+    }
+
+    /* ---------- Render ---------- */
+    const board = document.getElementById("board");
+    board.innerHTML = SOUNDS.map((s, i) => `
+      <button class="card" id="card-${s.id}" type="button" style="--accent:${s.accent}"
+              aria-label="${s.label} – ${s.sub}" ${s.type === "loop" ? 'aria-pressed="false"' : ""}>
+        <span class="badge">${s.type === "loop" ? "LOOP" : "SOUND"}</span>
+        <span class="icon">${s.icon}</span>
+        <span class="label">${s.label}</span>
+        <span class="sub">${s.sub}</span>
+        <span class="eq"><i></i><i></i><i></i><i></i></span>
+        <span class="kbd">${i + 1}</span>
+      </button>`).join("");
+
+    SOUNDS.forEach((s) => {
+      document.getElementById("card-" + s.id).addEventListener("click", () => trigger(s));
+    });
+
+    /* ---------- Controls ---------- */
+    document.getElementById("volume").addEventListener("input", (e) => {
+      volume = parseFloat(e.target.value);
+      SOUNDS.forEach((s) => { s.el.volume = volume; });
+      if (synth.master) synth.master.gain.value = volume;
+    });
+
+    document.getElementById("stopAll").addEventListener("click", stopAll);
+
+    const root = document.documentElement;
+    const themeBtn = document.getElementById("theme");
+    function isDark() {
+      return root.getAttribute("data-theme") === "dark" ||
+        (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+    }
+    themeBtn.textContent = isDark() ? "🌙" : "☀️";
+    themeBtn.addEventListener("click", () => {
+      const dark = !isDark();
+      root.setAttribute("data-theme", dark ? "dark" : "light");
+      themeBtn.textContent = dark ? "🌙" : "☀️";
+    });
+
+    /* ---------- Keyboard 1–4 ---------- */
+    window.addEventListener("keydown", (e) => {
+      if (e.target.matches("input, textarea")) return;
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= SOUNDS.length) { e.preventDefault(); trigger(SOUNDS[n - 1]); }
+      if (e.key === "Escape") stopAll();
+    });
+  </script>
+</body>
+</html>
